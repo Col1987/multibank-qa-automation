@@ -72,8 +72,11 @@ export class SpotMarketPage extends BasePage {
   async navigate(): Promise<void> {
     await this.goto('/en-AE/explore');
     await this.waitForStable();
+    // Wait for the price data to actually render - the widget shows
+    // skeleton loaders until the prices API responds. 
+    // We can't assert on rows until at least one price has appeared.
+    await this.page.locator('text=/^\\$[0-9,]+\\.[0-9]+$/').first().waitFor({ timeout: 15000 });
   }
-
   /**
    * Get the text of each category tab.
    * Used to assert Hot / Gainers / Losers are all present.
