@@ -46,7 +46,7 @@ export class NavigationComponent {
     this.page = page;
 
     this.navLandmark = page.locator('nav[aria-label="Main"]');
-    this.logo = page.locator('a[aria-label="Home"]').first();
+    this.logo = page.locator('a[aria-label="Home"]:visible').first();
     this.allNavLinks = this.navLandmark.locator('a');
     this.signInButton = page.locator('a[data-slot="button"]', { hasText: 'Sign in' });
     this.signUpButton = page.locator('a[data-slot="button"]', { hasText: 'Sign up' });
