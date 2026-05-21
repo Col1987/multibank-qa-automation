@@ -168,6 +168,7 @@ Explicitly not covered in this submission:
 
 ## Repository structure
 
+```text
 multibank-qa-automation/
 ├── .github/workflows/
 │   └── playwright.yml          CI workflow
@@ -196,3 +197,4 @@ multibank-qa-automation/
 ├── tsconfig.json
 ├── .gitignore
 └── README.md
+```
