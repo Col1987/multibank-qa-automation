@@ -57,7 +57,7 @@ anonymously accessible - would produce meaningless results.
 |---|---|---|
 | 1. Navigation & Layout | `tests/navigation.spec.ts` | Top nav rendering, link destinations (parameterised per nav item), viewport behaviour at large/standard/small desktop sizes |
 | 2. Trading Functionality | `tests/trading.spec.ts` | Spot market widget rendering, Hot/Gainers/Losers category grouping, expected data fields per row (ticker, price, change %, icon) |
-| 3. Content & Links | `tests/content.spec.ts` | Marketing banners on homepage, app download smart link resolution, Company page rendering with substantive content |
+| 3. Content & Links | `tests/content.spec.ts` | Marketing banners on homepage, app download smart link routing, Company page rendering with substantive content |
 | 4. Negative & Edge Cases | `tests/edge-cases.spec.ts` | Invalid route 404 handling, internal link broken-link detection, mobile viewport regression at 375px and the recon-confirmed 1019px breakpoint |
 
 ## Framework design decisions
@@ -89,7 +89,10 @@ Preference order:
 
 CSS class selectors are avoided. The site uses Tailwind with utility classes
 that change frequently in development - tests that target them would be
-brittle.
+brittle. Where an element appears multiple times (e.g. the logo appears in
+the header, footer and responsive variants), locators are scoped with
+`:visible` and `.first()` so the correct rendered instance is selected
+regardless of browser or DOM order.
 
 ### Parameterised test data
 
@@ -105,28 +108,52 @@ item covered.
 - `chromium`, `firefox`, `webkit` - desktop browsers
 - `Mobile Chrome` - emulates Pixel 5 for mobile viewport regression
 
-Each project runs the full suite. CI runs them in parallel via a matrix
-strategy.
+Desktop projects run the functional suite. Mobile Chrome runs the mobile
+viewport regression tests in `edge-cases.spec.ts`. Where coverage is
+engine-agnostic (e.g. link integrity), the test runs on a single browser to
+avoid redundant, slow cross-browser duplication - this is a deliberate
+scoping decision documented in the relevant test.
+
+### Handling flakiness
+
+Tests retry once (`retries: 1`) to absorb transient network and render
+flakes - notably WebKit under parallel load, where a page occasionally has
+not finished rendering when an assertion fires. A test that fails twice in a
+row is treated as a real failure; a single transient blip is not. Retries are
+a safety net for transient noise, not a substitute for fixing genuine
+defects.
 
 ### CI integration
 
 `.github/workflows/playwright.yml` runs the suite on every push and pull
-request to `main`, across all three desktop browsers in parallel. HTML
-reports and JSON results are uploaded as artifacts for review. Brief bonus
-item covered.
+request to `main`, across the three desktop browsers in parallel via a matrix
+strategy. HTML reports and JSON results are uploaded as artifacts for review.
+Brief bonus item covered.
 
 ## Assumptions made
 
 - The site is publicly accessible with no IP/geo restrictions blocking
   CI runs. Tests use `mb.io/en-AE` paths because the site auto-localises
   to `en-AE` for the test author's location (Dubai)
-- Prices on the spot market widget update via WebSocket - tests verify
+- Prices on the spot market widget update via live data - tests verify
   presence and format of price fields, not specific values, to avoid
-  flakiness from live data
-- The Branch.io smart link (`mbio.go.link`) used for app download routes
-  to the appropriate app store - tests verify the link resolves
-  successfully and lands on a known destination, rather than testing
-  per-platform routing (which would require user-agent spoofing)
+  flakiness from changing prices
+- The app download button is a single Branch.io smart link (`mbio.go.link`)
+  that routes to the appropriate app store based on user-agent, device and
+  geolocation, rather than separate App Store / Google Play badges. The test
+  verifies the link routes to a recognised destination, not its final HTTP
+  status, because a desktop test environment cannot represent the iOS/Android
+  user experience the link is built for
+
+## Notes and observations
+
+- During broken-link detection, mb.io's `/explore/<asset>` endpoints were
+  observed intermittently returning HTTP 500 when hit with ~20 requests in
+  rapid succession. This pattern is effectively a small load test rather than
+  real user behaviour, so the broken-link check treats only 4xx responses as
+  genuinely broken links (dead destinations) and records 5xx responses as an
+  observation without failing. Server stability under load is a separate
+  concern that belongs in dedicated performance testing.
 
 ## Out of scope
 
@@ -140,46 +167,3 @@ Explicitly not covered in this submission:
 - Per-platform app store routing for the download smart link
 
 ## Repository structure
-
-multibank-qa-automation/
-├── .github/workflows/
-│   └── playwright.yml          CI workflow
-├── tests/
-│   ├── navigation.spec.ts      Brief scenario 1
-│   ├── trading.spec.ts         Brief scenario 2
-│   ├── content.spec.ts         Brief scenario 3
-│   └── edge-cases.spec.ts      Brief scenario 4
-├── pages/
-│   ├── BasePage.ts             Shared page object base class
-│   ├── HomePage.ts             mb.io landing page
-│   ├── NavigationComponent.ts  Top nav (shared across pages)
-│   ├── SpotMarketPage.ts       /en-AE/explore page
-│   └── CompanyPage.ts          /en-AE/company page
-├── fixtures/
-│   └── test-data.ts            Parameterised test data
-├── utils/
-│   └── helpers.ts              HTTP link checking utilities
-├── docs/
-│   ├── task-2-strategic-answers.md
-│   ├── test-plan.md
-│   ├── release-readiness-checklist.md
-│   └── risk-matrix.md
-├── playwright.config.ts        Test runner config
-├── package.json
-├── tsconfig.json
-├── .gitignore
-└── README.md
-
-## Task 2 - QA Strategy & Thinking
-
-The five written responses and the supporting artifacts (test plan,
-release readiness checklist, risk matrix) live in `docs/`:
-
-- [Task 2 - Strategic Answers](docs/task-2-strategic-answers.md)
-- [QA Test Plan](docs/test-plan.md)
-- [QA Release Readiness Checklist](docs/release-readiness-checklist.md)
-- [QA Risk Matrix](docs/risk-matrix.md)
-
-## Author
-
-Colin Young
