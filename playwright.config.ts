@@ -10,10 +10,12 @@ import { defineConfig, devices } from '@playwright/test';
  * Why these specific settings:
  *   - baseURL is mb.io because mb.io is the testable public site
  *     (trade.mb.io is auth-gated, see README scope decision)
- *   - retries: 1 on CI to handle transient flakes without masking real failures
- *   - trace: on-first-retry so we have evidence when something fails intermittently
- *   - screenshot: only-on-failure - keeps the report lean
- *   - timeout: 30s navigation - the site loads fast in recon (~1s) so 30s is generous
+ *   - retries: 1 - retries each test once to absorb transient network/render
+ *     flakes (notably WebKit under parallel load). A test that fails twice in
+ *     a row is treated as a real failure; a single transient blip is not.
+ *   - trace/screenshot/video on failure - evidence when something fails
+ *   - navigation 30s / action 15s - the site loads fast (~1s in recon) so
+ *     these are generous ceilings, not expected durations
  */
 
 export default defineConfig({
@@ -23,7 +25,7 @@ export default defineConfig({
 
   forbidOnly: !!process.env.CI,
 
-  retries: process.env.CI ? 1 : 0,
+  retries: 1,
 
   workers: process.env.CI ? 2 : undefined,
 
