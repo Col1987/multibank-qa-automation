@@ -167,3 +167,32 @@ Explicitly not covered in this submission:
 - Per-platform app store routing for the download smart link
 
 ## Repository structure
+
+multibank-qa-automation/
+├── .github/workflows/
+│   └── playwright.yml          CI workflow
+├── tests/
+│   ├── navigation.spec.ts      Brief scenario 1
+│   ├── trading.spec.ts         Brief scenario 2
+│   ├── content.spec.ts         Brief scenario 3
+│   └── edge-cases.spec.ts      Brief scenario 4
+├── pages/
+│   ├── BasePage.ts             Shared page object base class
+│   ├── HomePage.ts             mb.io landing page
+│   ├── NavigationComponent.ts  Top nav (shared across pages)
+│   ├── SpotMarketPage.ts       /en-AE/explore page
+│   └── CompanyPage.ts          /en-AE/company page
+├── fixtures/
+│   └── test-data.ts            Parameterised test data
+├── utils/
+│   └── helpers.ts              HTTP link checking utilities
+├── docs/
+│   ├── task-2-strategic-answers.md
+│   ├── test-plan.md
+│   ├── release-readiness-checklist.md
+│   └── risk-matrix.md
+├── playwright.config.ts        Test runner config
+├── package.json
+├── tsconfig.json
+├── .gitignore
+└── README.md
